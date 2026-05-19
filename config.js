@@ -2,9 +2,25 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
+import os from "os";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const USER_CONFIG_PATH = path.join(__dirname, "user-config.json");
-const GMGN_CONFIG_PATH = path.join(__dirname, "gmgn-config.json");
+
+function resolveConfigPath(filename) {
+  // 1. Check current working directory
+  const cwdPath = path.join(process.cwd(), filename);
+  if (fs.existsSync(cwdPath)) return cwdPath;
+
+  // 2. Check ~/.meridian/ directory
+  const homePath = path.join(os.homedir(), ".meridian", filename);
+  if (fs.existsSync(homePath)) return homePath;
+
+  // 3. Fallback to package directory
+  return path.join(__dirname, filename);
+}
+
+export const USER_CONFIG_PATH = resolveConfigPath("user-config.json");
+export const GMGN_CONFIG_PATH = resolveConfigPath("gmgn-config.json");
 const DEFAULT_HIVEMIND_URL = "https://api.agentmeridian.xyz";
 const DEFAULT_AGENT_MERIDIAN_API_URL = "https://api.agentmeridian.xyz/api";
 const DEFAULT_AGENT_MERIDIAN_PUBLIC_KEY = "bWVyaWRpYW4taXMtdGhlLWJlc3QtYWdlbnRz";

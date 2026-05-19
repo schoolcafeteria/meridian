@@ -93,13 +93,19 @@ import { getDecisionSummary } from "./decision-log.js";
 
 // Supports OpenRouter (default) or any OpenAI-compatible local server (e.g. LM Studio)
 // To use LM Studio: set LLM_BASE_URL=http://localhost:1234/v1 and LLM_API_KEY=lm-studio in .env
+const LLM_BASE_URL = process.env.LLM_BASE_URL || "https://openrouter.ai/api/v1";
+const LLM_API_KEY = process.env.LLM_API_KEY || process.env.OPENROUTER_API_KEY;
 const client = new OpenAI({
-  baseURL: process.env.LLM_BASE_URL || "https://openrouter.ai/api/v1",
-  apiKey: process.env.LLM_API_KEY || process.env.OPENROUTER_API_KEY,
+  baseURL: LLM_BASE_URL,
+  apiKey: LLM_API_KEY,
   timeout: 5 * 60 * 1000,
 });
 
 const DEFAULT_MODEL = process.env.LLM_MODEL || "openrouter/healer-alpha";
+
+// Startup diagnostics
+log("agent", `LLM baseURL: ${LLM_BASE_URL}`);
+log("agent", `LLM API key: ${LLM_API_KEY ? `present (${LLM_API_KEY.length} chars, ends ...${LLM_API_KEY.slice(-4)})` : "MISSING"}`);
 
 const MUTATING_TOOL_INTENTS = /\b(deploy|open position|add liquidity|lp into|invest in|close|exit|withdraw|remove liquidity|claim|harvest|collect|swap|convert|sell|exchange|block|unblock|blacklist|add smart wallet|remove smart wallet|add wallet|remove wallet|pin|unpin|clear lesson|add lesson|set active strategy|remove strategy|add strategy|set |change |update |self.?update|pull latest|git pull|update yourself)\b/i;
 const LIVE_DATA_TOOL_INTENTS = /\b(balance|wallet|position|portfolio|pnl|yield|range|show positions|open positions|screen|candidate|find pool|search|research|analyze|check pool|token holders|narrative|study top|top lpers?|lp behavior|who.?s lping|performance|history|stats|report|list smart wallets|list blacklist|list blocked deployers|list lessons)\b/i;
@@ -195,6 +201,7 @@ export async function agentLoop(goal, maxSteps = config.llm.maxSteps, sessionHis
       const ACTION_INTENTS = /\b(deploy|open|add liquidity|close|exit|withdraw|claim|swap|block|unblock)\b/i;
       let toolChoice = (step === 0 && (ACTION_INTENTS.test(goal) || mustUseRealTool)) ? "required" : "auto";
 
+      log("agent", `LLM request → model: ${usedModel}, baseURL: ${LLM_BASE_URL}`);
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           response = await client.chat.completions.create({
@@ -232,6 +239,9 @@ export async function agentLoop(goal, maxSteps = config.llm.maxSteps, sessionHis
             log("agent", `Provider error ${errCode}, retrying in ${wait / 1000}s (attempt ${attempt + 1}/3)`);
             await new Promise((r) => setTimeout(r, wait));
           }
+        } else if (errCode === 404) {
+          log("error", `LLM 404: model "${usedModel}" not found at ${LLM_BASE_URL}. Check model name and provider status.`);
+          break;
         } else {
           break;
         }

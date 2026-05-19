@@ -16,8 +16,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const CONFIG_PATH = path.join(__dirname, "user-config.json");
-const GMGN_CONFIG_PATH = path.join(__dirname, "gmgn-config.json");
+import { USER_CONFIG_PATH, GMGN_CONFIG_PATH } from "./config.js";
 const DEFAULT_HIVEMIND_URL = "https://api.agentmeridian.xyz";
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -204,8 +203,8 @@ const PRESETS = {
 
 const EXAMPLE_DEFAULTS = JSON.parse(fs.readFileSync(path.join(__dirname, "user-config.example.json"), "utf8"));
 const GMGN_EXAMPLE_DEFAULTS = JSON.parse(fs.readFileSync(path.join(__dirname, "gmgn-config.example.json"), "utf8"));
-const existing = fs.existsSync(CONFIG_PATH)
-  ? JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"))
+const existing = fs.existsSync(USER_CONFIG_PATH)
+  ? JSON.parse(fs.readFileSync(USER_CONFIG_PATH, "utf8"))
   : {};
 const existingGmgn = fs.existsSync(GMGN_CONFIG_PATH)
   ? JSON.parse(fs.readFileSync(GMGN_CONFIG_PATH, "utf8"))
@@ -476,7 +475,7 @@ if (!gmgnUpdates.apiKey && existingGmgn.apiKey) gmgnUpdates.apiKey = existingGmg
 if (existing.agentId && !updates.agentId) updates.agentId = existing.agentId;
 updates.hiveMindUrl = updates.hiveMindUrl || existing.hiveMindUrl || DEFAULT_HIVEMIND_URL;
 
-fs.writeFileSync(CONFIG_PATH, JSON.stringify(updates, null, 2));
+fs.writeFileSync(USER_CONFIG_PATH, JSON.stringify(updates, null, 2));
 fs.writeFileSync(GMGN_CONFIG_PATH, JSON.stringify(gmgnUpdates, null, 2));
 
 console.log(`
